@@ -1,0 +1,6 @@
+com/transportes/guias/SistemaGuiasDespachoApplication.class
+com/transportes/guias/model/Guia.class
+com/transportes/guias/service/GuiaService.class
+com/transportes/guias/controller/GuiaController.class
+com/transportes/guias/repository/GuiaRepository.class
+com/transportes/guias/config/AwsConfig.class
