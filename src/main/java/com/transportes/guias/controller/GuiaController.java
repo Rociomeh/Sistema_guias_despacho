@@ -22,21 +22,24 @@ public class GuiaController {
         this.guiaService = guiaService;
     }
 
-    // Endpoint 1: Crear guías de despacho (Guarda temporalmente en EFS)
     @PostMapping("/crear")
     public ResponseEntity<Guia> crearGuia(
             @RequestParam("archivo") MultipartFile archivo,
             @RequestParam("fechaCarpeta") String fechaCarpeta,
             @RequestParam("transportista") String transportista) {
         try {
-            Guia guia = guiaService.crearGuiaTemporal(archivo.getOriginalFilename(), fechaCarpeta, transportista, archivo.getBytes());
-            return new ResponseEntity<>(guia, HttpStatus.CREATED);
-        } catch (IOException e) {
+            Guia guiaTemporal = guiaService.crearGuiaTemporal(archivo.getOriginalFilename(), fechaCarpeta, transportista, archivo.getBytes());
+            
+            Guia guiaFinal = guiaService.subirAS3(guiaTemporal.getId());
+            
+            return new ResponseEntity<>(guiaFinal, HttpStatus.CREATED);
+            
+        } catch (Exception e) { 
+            e.printStackTrace(); 
             return new ResponseEntity<>(null, HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }
 
-    // Endpoint 2: Subir guías generadas automáticamente de EFS a AWS S3
     @PostMapping("/{id}/subir")
     public ResponseEntity<Guia> subirAS3(@PathVariable("id") Long id) {
         try {
@@ -47,13 +50,11 @@ public class GuiaController {
         }
     }
 
-    // Endpoint 3: Descargar guías con validación de permisos en cabecera
     @GetMapping("/{id}/descargar")
     public ResponseEntity<byte[]> descargarGuia(
             @PathVariable("id") Long id,
             @RequestHeader(value = "X-Auth-Token", required = true) String token) {
         
-        // Validación obligatoria de permisos para cumplir con la pauta de evaluación
         if (!"TOKEN_PERMITIDO_2026".equals(token)) {
             return new ResponseEntity<>(HttpStatus.FORBIDDEN);
         }
@@ -69,7 +70,6 @@ public class GuiaController {
         }
     }
 
-    // Endpoint 4: Modificar o actualizar guías específicas en S3
     @PutMapping("/{id}")
     public ResponseEntity<Guia> actualizarGuia(
             @PathVariable("id") Long id,
@@ -82,7 +82,6 @@ public class GuiaController {
         }
     }
 
-    // Endpoint 5: Eliminar guías específicas
     @DeleteMapping("/{id}")
     public ResponseEntity<String> eliminarGuia(@PathVariable("id") Long id) {
         try {
@@ -93,7 +92,6 @@ public class GuiaController {
         }
     }
 
-    // Endpoint 6: Consultar guías por transportista y fecha (Historial)
     @GetMapping("/historial")
     public ResponseEntity<List<Guia>> consultarHistorial(
             @RequestParam("transportista") String transportista,
